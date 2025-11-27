@@ -2,12 +2,41 @@
 
 本指南展示如何在 Docker 容器中运行 FaceSwap 的各种命令，对应 USAGE.md 中的示例。
 
+## ⚠️ 重要提示：Apple Silicon (M1/M2/M3) 用户
+
+**Apple MPS (Metal Performance Shaders) 在 Docker 下无法使用！**
+
+### 为什么？
+
+1. **Docker 架构限制**：Docker Desktop for Mac 运行在 Linux 虚拟机中，无法直接访问 macOS 宿主机的 Metal GPU
+2. **依赖不兼容**：Apple Silicon 需要特定的 macOS 依赖（`tensorflow-macos`、`tensorflow-metal`），这些在 Linux 容器中不可用
+3. **Metal API 限制**：Metal 是 macOS 专有 API，无法在 Linux 容器中使用
+
+### 解决方案
+
+**如果你使用的是 Apple Silicon Mac (M1/M2/M3 等芯片)，请直接在本机安装 FaceSwap，不要使用 Docker：**
+
+1. **推荐方式**：按照 [INSTALL.md](INSTALL.md) 中的 **"macOS (Apple Silicon) Install Guide"** 章节进行安装
+2. **使用 Conda 环境**：Apple Silicon 版本需要使用 Conda 来管理依赖
+3. **性能优势**：直接安装可以使用 Metal GPU 加速，训练速度会快很多
+
+### Docker 在 macOS 上的限制
+
+- ✅ **可以使用**：CPU 模式（但速度很慢）
+- ❌ **无法使用**：Apple Silicon GPU 加速（MPS/Metal）
+- ❌ **无法使用**：NVIDIA GPU（Mac 上通常没有 NVIDIA GPU）
+
+**结论**：如果你有 Apple Silicon Mac，建议直接安装而不是使用 Docker。Docker 更适合 Linux 服务器或 Windows 系统。
+
+---
+
 ## 前提条件
 
 1. **安装 Docker**：https://www.docker.com/get-started
-2. **GPU 版本额外要求**：
+2. **GPU 版本额外要求**（仅限 Linux 和 Windows）：
    - 安装 NVIDIA Container Toolkit：https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
    - 重启 Docker 服务
+   - **注意**：macOS 上无法使用 NVIDIA GPU（除非是外接的 eGPU，但也不推荐在 Docker 中使用）
 
 ## 构建 Docker 镜像
 
@@ -362,6 +391,15 @@ A: 需要安装 X11 服务器：
 
 然后设置 DISPLAY 环境变量。
 
+### Q: 我在 macOS (Apple Silicon) 上可以使用 Docker 的 GPU 加速吗？
+A: **不可以**。Apple MPS/Metal 在 Docker 中无法使用，因为：
+- Docker Desktop for Mac 运行在 Linux 虚拟机中
+- Metal API 是 macOS 专有的，无法在 Linux 容器中访问
+- 建议直接在本机安装 FaceSwap（参考 INSTALL.md 的 macOS Apple Silicon 安装指南）
+
+### Q: macOS 上使用 Docker 会有什么性能影响？
+A: 在 macOS 上使用 Docker 只能使用 CPU 模式，训练速度会非常慢（可能需要数周）。强烈建议 Apple Silicon 用户直接安装而不是使用 Docker。
+
 ---
 
 ## 完整工作流示例
@@ -399,8 +437,61 @@ docker run --runtime=nvidia --rm -it \
 
 ---
 
+## macOS 用户特别说明
+
+### Apple Silicon (M1/M2/M3) 用户
+
+**重要**：如果你使用的是 Apple Silicon Mac，**强烈建议不要使用 Docker**，原因如下：
+
+#### 为什么 Docker 不适合 Apple Silicon？
+
+1. **无法使用 GPU 加速**
+   - Docker 容器运行在 Linux 虚拟机中，无法访问 macOS 的 Metal GPU
+   - 只能使用 CPU 模式，训练速度极慢（可能需要数周）
+   - 无法使用 Apple MPS (Metal Performance Shaders)
+
+2. **性能损失巨大**
+   - 直接安装可以使用 Metal GPU，训练速度快 10-50 倍
+   - Docker 中只能使用 CPU，性能差距巨大
+
+3. **依赖不兼容**
+   - Apple Silicon 需要 `tensorflow-macos` 和 `tensorflow-metal`
+   - 这些依赖只能在 macOS 上运行，无法在 Linux 容器中使用
+
+#### 推荐方案
+
+**直接在本机安装 FaceSwap**，按照 [INSTALL.md](INSTALL.md) 中的 **"macOS (Apple Silicon) Install Guide"** 进行安装：
+
+```bash
+# 1. 安装 Conda (Miniforge)
+# 下载：https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh
+
+# 2. 创建环境
+conda create --name faceswap python=3.10
+conda activate faceswap
+
+# 3. 克隆仓库
+git clone --depth 1 https://github.com/deepfakes/faceswap.git
+cd faceswap
+
+# 4. 运行安装脚本
+python setup.py
+```
+
+安装完成后，可以直接使用 Metal GPU 加速，性能会好很多。
+
+### Intel Mac 用户
+
+Intel Mac 用户可以使用 Docker，但同样只能使用 CPU 模式（除非有外接 NVIDIA eGPU，但也不推荐在 Docker 中使用）。
+
+**建议**：
+- 如果有 NVIDIA eGPU，考虑直接在 Linux 或 Windows 上使用
+- 如果没有 GPU，CPU 模式在 Docker 和直接安装性能相近
+
+---
+
 更多信息请参考：
-- [INSTALL.md](INSTALL.md) - 安装指南
+- [INSTALL.md](INSTALL.md) - 安装指南（包含 macOS Apple Silicon 详细说明）
 - [USAGE.md](USAGE.md) - 使用指南
 - [FaceSwap Forum](https://faceswap.dev/forum) - 社区支持
 
