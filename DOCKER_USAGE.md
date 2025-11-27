@@ -45,10 +45,14 @@
 docker build -t faceswap-cpu -f Dockerfile.cpu .
 ```
 
+**注意**：Dockerfile 已配置为使用 `linux/amd64` 平台，即使在 Apple Silicon Mac 上也会自动使用 x86_64 架构（通过 Rosetta 2 模拟）。这是必需的，因为 TensorFlow 2.10.0 不支持 ARM64 架构。
+
 ### GPU 版本（推荐，速度更快）
 ```bash
 docker build -t faceswap-gpu -f Dockerfile.gpu .
 ```
+
+**注意**：GPU 版本同样使用 `linux/amd64` 平台。在 macOS 上无法使用 GPU 加速（见上文说明）。
 
 ## 准备工作：数据目录结构
 
@@ -383,6 +387,26 @@ A: 重新构建 Docker 镜像即可获取最新版本：
 ```bash
 docker build -t faceswap-gpu -f Dockerfile.gpu .
 ```
+
+### Q: 构建时出现 "Could not find a version that satisfies the requirement tensorflow-cpu" 错误？
+A: 这通常发生在尝试使用 ARM64 平台构建时，因为 TensorFlow 2.10.0 **不支持 ARM64 架构**。解决方案：
+- **Dockerfile 已配置**：默认强制使用 `linux/amd64` 平台
+- **不要覆盖平台**：不要使用 `--build-arg TARGETPLATFORM=linux/arm64`，这会导致构建失败
+- **正确构建方式**：
+  ```bash
+  # 直接构建（使用默认的 linux/amd64）
+  docker build -t faceswap-cpu -f Dockerfile.cpu .
+  
+  # 或者显式指定平台（推荐）
+  docker build --platform linux/amd64 -t faceswap-cpu -f Dockerfile.cpu .
+  ```
+- **注意**：在 Apple Silicon 上使用 x86_64 镜像会通过 Rosetta 2 模拟运行，性能会有所下降
+
+### Q: 构建时出现 "RedundantTargetPlatform" 警告？
+A: 这是 Docker 的警告，提示 `--platform=linux/amd64` 是冗余的。**可以忽略此警告**，因为：
+- 我们需要强制使用 `linux/amd64` 以确保 TensorFlow 兼容性
+- 这是必要的限制，不是错误
+- 构建仍然会成功完成
 
 ### Q: Windows/macOS 如何使用 GUI？
 A: 需要安装 X11 服务器：

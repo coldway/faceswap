@@ -1,7 +1,9 @@
-FROM nvidia/cuda:11.8.0-cudnn8-runtime-ubuntu22.04
+# Force linux/amd64 platform for CUDA and TensorFlow compatibility
+# CUDA and TensorFlow 2.10.0 require x86_64 architecture
+FROM --platform=linux/amd64 nvidia/cuda:11.8.0-cudnn8-runtime-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV FACESWAP_BACKEND nvidia
+ENV FACESWAP_BACKEND=nvidia
 
 RUN apt-get update -qq -y
 RUN apt-get upgrade -y

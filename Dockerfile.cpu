@@ -1,8 +1,10 @@
-FROM ubuntu:22.04
+# Force linux/amd64 platform for TensorFlow 2.10.0 compatibility
+# TensorFlow 2.10.0 does not support ARM64, so we must use x86_64
+FROM --platform=linux/amd64 ubuntu:22.04
 
 # To disable tzdata and others from asking for input
-ENV DEBIAN_FRONTEND noninteractive
-ENV FACESWAP_BACKEND cpu
+ENV DEBIAN_FRONTEND=noninteractive
+ENV FACESWAP_BACKEND=cpu
 
 RUN apt-get update -qq -y
 RUN apt-get upgrade -y
